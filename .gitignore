@@ -3,6 +3,8 @@ node_modules/
 web/.next/
 web/out/
 web/.wrangler/
+# Bombadil traces (web/bombadil/spec.ts runs)
+web/bombadil-output/
 web/next-env.d.ts
 *.tsbuildinfo
 .wrangler/

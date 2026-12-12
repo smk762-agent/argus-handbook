@@ -3,8 +3,9 @@ name: CI
 # The gate for every PR and every push to dev and main: the imported package
 # docs match their record and pass the opsec gate, lint, typecheck, the vitest
 # suite, the static export, other repos' inbound links (schema/inbound.json),
-# the 390 px phone check over every route, and the vendored Dragonhound shared
-# layer is unedited. deploy.yml runs after this
+# the 390 px phone check over every route, a random walk over the export that
+# checks web/bombadil/spec.ts, and the vendored Dragonhound shared layer is
+# unedited. deploy.yml runs after this
 # succeeds on a push to dev.
 
 on:
@@ -84,6 +85,29 @@ jobs:
       - run: npm install --no-save playwright@1.65.0 && npx playwright install --with-deps chromium
 
       - run: npm run check:overflow
+
+  # Property-based UI testing (Bombadil, #75) through argus-ci's reusable bombadil.yml: where
+  # static-overflow loads each route once, this drives a browser around the static export at
+  # random for 3 minutes (clicks, typing, scrolling, back/reload and resizes) and checks
+  # web/bombadil/spec.ts in every state. It serves out/ on loopback: no backend, no secret.
+  # On a violation it uploads the trace and writes the replay commands to the job summary.
+  # Not required yet: continue-on-error stays until about two weeks of runs without a
+  # spurious failure, so until then a violation shows in the job's summary, not as a red check.
+  bombadil:
+    uses: smk762/argus-ci/.github/workflows/bombadil.yml@9e68932e22d7dcaba7c0536e2385d20e6abcfdc0 # v1.0.0
+    with:
+      working-directory: web
+      # Same Node as the other jobs here.
+      node-version: "22.23.4"
+      # The export without the per-page CSP (scripts/csp.mjs): Bombadil rewrites the inline
+      # scripts to track coverage, so the CSP's hashes would refuse them and React would not start.
+      build-command: npm run build:bombadil
+      serve-dir: out
+      specification: bombadil/spec.ts
+      time-limit: 3m
+      # Matches the devDependency that types the spec.
+      bombadil-version: 0.7.10
+      continue-on-error: true
 
   # The Dragonhound shared design layer (web/vendor/dh) is vendored from
   # dragonhound-site/shared and must not be edited here. Fails if a vendored file
