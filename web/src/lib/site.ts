@@ -3,6 +3,9 @@
 /** The handbook's public origin, for canonical and Open Graph URLs. */
 export const SITE_URL = "https://docs.dragonhound.dev";
 export const SITE_NAME = "Argus docs";
+/** The one-line description: the default meta description, and the summary line of /llms.txt. */
+export const SITE_DESCRIPTION =
+  "Docs for the Argus suite: setting up the services it depends on, and each package's own docs, imported from its dev branch.";
 export const REPO_URL = "https://github.com/smk762/argus-handbook";
 
 /** The Dragonhound Labs landing page and the suite's hosted demo UIs (family hosts: same tab). */
