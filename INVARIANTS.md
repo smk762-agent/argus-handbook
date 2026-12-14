@@ -38,4 +38,5 @@ is `continue-on-error`, a violation is in its summary, not a red check.
 | A page that scrolls sideways after an interaction or a resize (360 to 1440 px) | Bombadil `noHorizontalScroll` |
 | An image that loaded with nothing to show, or a `/packages/...` address reached in the walk that is not a real page | Bombadil `imagesLoad`, `packageLinksLand` |
 | A console error, uncaught exception, unhandled rejection or HTTP 4xx/5xx while a browser clicks around the export | Bombadil `noConsoleErrors`, `noUncaughtExceptions`, `noUnhandledPromiseRejections`, `noHttpErrorCodes` |
+| A page in the sitemap missing from `/llms.txt` or linked twice, a link there that leaves this site and the landing page, or a list item broken across lines | `llms.test.ts` "links every page in the sitemap once, at its canonical URL", "links nowhere but this site and the landing page", "keeps each list item on one line: a link, then an optional note" |
 | CLAUDE.md without the argus-suite block, or this repo's row missing from argus-cortex's SUITE.md | `suite.yml` (argus-ci's suite-check) |

@@ -7,10 +7,9 @@ import { DocsSidebar } from "@/components/docs/DocsSidebar";
 import { DocsToc } from "@/components/docs/DocsToc";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
-import { SITE_NAME, SITE_URL } from "@/lib/site";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
 
-const DESCRIPTION =
-  "Docs for the Argus suite: setting up the services it depends on, and each package's own docs, imported from its dev branch.";
+const DESCRIPTION = SITE_DESCRIPTION;
 
 // Every route sets its own title (pageMetadata) and canonical; this template and default cover the rest.
 export const metadata: Metadata = {
