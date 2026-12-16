@@ -43,6 +43,7 @@ npm run docs:pull      # network: re-import every package at its dev HEAD (or: n
 npm run docs:links     # network: every external link on the handbook's own pages answers
 npm run check:inbound  # after build: other repos' links (schema/inbound.json) land
 npm run check:overflow # after build: every route at 390 px, both themes, no console/CSP errors (needs Playwright)
+npm run build:bombadil # the export without the CSP, for the Bombadil run only (web/bombadil/spec.ts says how to run it)
 
 # from the repo root
 node web/vendor/dh/sync-shared.mjs --check . --against https://dragonhound.dev/brand/v1/manifest.json --allow-outdated
