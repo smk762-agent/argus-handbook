@@ -1,0 +1,218 @@
+# Installing iris
+
+iris has two parts. The **broker** serves the dashboard and needs no GPU. An **agent** runs on each machine with an
+NVIDIA GPU. One machine can run both.
+
+**What has been tested:** the broker and agent on Ubuntu, in Docker and natively. Everything else below follows from
+what each part needs and is marked **untested**. If you try one,
+[tell us how it went](https://github.com/smk762/argus-iris/issues/new/choose).
+
+| Your machine | Runs | Status |
+|---|---|---|
+| [Ubuntu, Debian](#ubuntu-and-debian) | broker and agent | Ubuntu tested; Debian untested |
+| [Fedora](#fedora) | broker and agent | untested |
+| [Arch](#arch) | broker and agent | untested |
+| [Windows](#windows) | broker and agent | untested |
+| [macOS, Raspberry Pi](#macos-and-raspberry-pi-broker-only) | broker only | untested on the hardware |
+
+## One machine with a GPU
+
+Once your platform's [prerequisites](#prerequisites-by-platform) are in place:
+
+```bash
+mkdir iris && cd iris
+for f in compose.yaml iris.yaml policy.yaml; do
+  curl -fsSLO https://raw.githubusercontent.com/smk762/argus-iris/main/deploy/standalone/$f
+done
+docker compose up -d
+```
+
+Open <http://localhost:8120/ui/>.
+
+### Check it worked
+
+1. `docker compose ps` shows `broker` and `agent` as `Up`.
+2. The **GPUs** tab shows `gpu0` with your card's name and its VRAM within a few seconds.
+3. **Services** lists ComfyUI and Ollama. They show **down** unless they answer on `localhost:8188` and
+   `localhost:11434`. Edit `iris.yaml` to point at yours or remove them, then `docker compose restart broker`.
+
+Nothing is unloaded or stopped until you turn it on: admission only watches, and the policy only reports.
+
+If the card is missing, `docker compose logs agent` says why; see [Troubleshooting](operating.md#troubleshooting).
+
+### Check it from a terminal
+
+```bash
+curl -s localhost:8120/health    # "mode":"observe-only", "caller_token":true, "operator_token":true, "agents":{"gpu0":true}
+curl -s localhost:9110/health    # the agent: "nvml_error":null, "docker_error":null
+curl -s localhost:8120/nodes     # your card, with "reachable":true and its total_mb and free_mb
+curl -s localhost:8120/residents # what holds VRAM now
+```
+
+### Take a test lease
+
+A job asks for a lease before it starts, keeps it alive while it works, and releases it. Every lease route needs the
+caller token:
+
+```bash
+H="Authorization: Bearer $(docker compose exec -T broker argus-iris token)"
+curl -s -o /dev/null -w '%{http_code}\n' -H "$H" localhost:8120/auth/caller    # 204: the token is right
+
+curl -s -H "$H" -H 'Content-Type: application/json' localhost:8120/leases \
+  -d '{"tenant": "my-script", "vram_mb": 4000, "priority": "batch", "ttl_s": 60}'
+# {..."lease_id":"<id>","state":"granted","node":"gpu0",...}
+
+LEASE=<id>
+curl -s -H "$H" -H 'Content-Type: application/json' localhost:8120/leases/$LEASE/heartbeat -d '{"progress": 0.5}'
+curl -s -X POST -H "$H" localhost:8120/leases/$LEASE/release    # ..."state":"released"...
+```
+
+An unused lease expires by itself. While admission only watches, every lease is granted.
+[Taking a lease without the argus-cortex client](compatibility.md#taking-a-lease-without-the-argus-cortex-client) says
+what each field does.
+
+## Change the setup
+
+**Your services.** Each line under `services` in `iris.yaml` is one service: an `id`, the `node` it runs on, an
+`adapter` (`comfyui`, `ollama`, or `external` for anything else with a health check), its `base_url`, and the Docker
+`container` name if it has one.
+
+```yaml
+services:
+  - { id: ollama, node: gpu0, adapter: ollama, base_url: "http://127.0.0.1:11434" }
+  - { id: llm, node: gpu0, adapter: external, base_url: "http://127.0.0.1:8000", health_path: /health, container: vllm }
+```
+
+**Unload idle models.** `policy.yaml` already has idle-kill rules that only report. Add `enforce: true` to the one you
+want iris to act on:
+
+```yaml
+residents:
+  - match: { node: gpu0, ollama: "*" }
+    idle_kill: 15m
+    enforce: true                          # now iris unloads an Ollama model idle for 15 minutes
+```
+
+Check both files, then restart the broker:
+
+```bash
+docker compose exec broker argus-iris check -c /etc/argus-iris/iris.yaml --policy /etc/argus-iris/policy.yaml
+docker compose restart broker
+```
+
+`admission: observe` in `iris.yaml` is a separate switch. Set it to `enforce` once the dashboard's "would it fit"
+answers look right, and leases that do not fit will wait.
+
+## Settings
+
+The standalone `compose.yaml` reads these from a `.env` file beside it. Run `docker compose up -d` after a change.
+
+| Variable | Default | What it sets |
+|---|---|---|
+| `IRIS_TAG` | `latest` | The image version, for example `0.5.0`. |
+| `IRIS_BIND` | `127.0.0.1` | The address the broker listens on. `0.0.0.0` opens it to your network. |
+| `IRIS_PORT` | `8120` | The broker's port. |
+| `IRIS_AGENT_PORT` | `9110` | The agent's port. Change `agent_url` in `iris.yaml` to match. |
+| `IRIS_ZEROCONF` | off | `1` advertises the broker on your network; needs `IRIS_BIND=0.0.0.0`. |
+
+The others are not read from `.env`. Set them where you run iris without Docker, or under a service's `environment:`
+in your own copy of `compose.yaml`.
+
+| Variable | For | What it sets |
+|---|---|---|
+| `IRIS_STATE_DIR` | broker | Where registrations and generated tokens are kept. Compose sets it to a volume. |
+| `IRIS_GENERATE_CALLER_TOKEN` | broker | `1` creates the tokens at first start. Compose sets it. |
+| `IRIS_REPORT_ONLY` | broker | `1` never acts: no enforcement, and manual warm and unload are refused. |
+| `IRIS_AGENT_NODE` | agent | The node name, matching `iris.yaml`. Compose sets `gpu0`. |
+| `IRIS_AGENT_POLL_S` | agent | Seconds between GPU samples (5). |
+| `IRIS_AGENT_CONTAINERS` | agent | Containers iris may start and stop, comma separated. Also needs an agent token. |
+| `ARGUS_GPU_BROKER_TOKEN` | broker | Your own caller token in place of the generated one. Under Docker use a token file, not `environment:`. |
+| `IRIS_OPERATOR_TOKEN` | broker | Your own operator token. Same rule. |
+
+Keep tokens out of `compose.yaml` and `.env`: a container's environment is readable with `docker inspect`. See
+[Tokens](operating.md#tokens).
+
+## Prerequisites by platform
+
+Every GPU machine needs an NVIDIA driver, Docker with the Compose plugin, and the
+[NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html).
+This command shows all three work, and should print your card:
+
+```bash
+docker run --rm --gpus all ubuntu nvidia-smi
+```
+
+### Ubuntu and Debian
+
+Install the driver from your distribution, Docker Engine from
+[Docker's instructions](https://docs.docker.com/engine/install/), and the Container Toolkit from NVIDIA's apt
+repository. Then register the runtime and restart Docker:
+
+```bash
+sudo nvidia-ctk runtime configure --runtime=docker
+sudo systemctl restart docker
+```
+
+### Fedora
+
+*Untested.* Install the driver from [RPM Fusion](https://rpmfusion.org/Howto/NVIDIA), then Docker Engine and the
+Container Toolkit, and register the runtime as for Ubuntu.
+
+- Fedora ships Podman, which iris has not been tested with: see
+  [Docker, Podman and processes outside containers](compatibility.md#docker-podman-and-processes-outside-containers).
+- SELinux may block the containers from reading `iris.yaml` and `policy.yaml`, or the agent from reaching the Docker
+  socket. `sudo ausearch -m avc -ts recent` shows what was refused.
+
+### Arch
+
+*Untested.* Install `nvidia` (or `nvidia-open`), `docker`, `docker-compose` and `nvidia-container-toolkit` with
+pacman, then register the runtime as for Ubuntu.
+
+### Windows
+
+*Untested.* Use Docker Desktop with the WSL 2 backend and a current NVIDIA driver on Windows. Turn on
+**Settings → Resources → Network → Enable host networking**. In PowerShell:
+
+```powershell
+mkdir iris; cd iris
+foreach ($f in "compose.yaml", "iris.yaml", "policy.yaml") {
+  Invoke-WebRequest "https://raw.githubusercontent.com/smk762/argus-iris/main/deploy/standalone/$f" -OutFile $f
+}
+docker compose up -d
+```
+
+WSL does not report per-process GPU memory, so expect to see VRAM used by ComfyUI and Ollama models only. Whether the
+containers reach an Ollama or ComfyUI installed natively on Windows at `localhost` is also unchecked.
+
+## macOS and Raspberry Pi: broker only
+
+These have no NVIDIA GPU, so they run the broker and dashboard for GPU machines elsewhere on your network. Do not run
+a bare `docker compose up -d`: it would also start the agent, which needs a GPU.
+
+1. Download the three files as [above](#one-machine-with-a-gpu). On Docker Desktop, turn on host networking.
+2. Replace the contents of `iris.yaml` with an empty setup. GPU machines add themselves later:
+
+   ```yaml
+   nodes: {}
+   services: []
+   admission: observe
+   ```
+
+3. Let other machines reach the broker, and start it alone:
+
+   ```bash
+   echo "IRIS_BIND=0.0.0.0" >> .env
+   docker compose up -d broker
+   ```
+
+   Anyone on your network can then read the dashboard. Changing anything still needs a token, sent over plain HTTP:
+   do this only on a network you trust, or put a TLS proxy in front.
+
+4. Open the dashboard's **Connect** tab, press **Add a GPU host**, and run the command it gives you on the GPU
+   machine. It asks for the operator token: `docker compose exec broker argus-iris token --operator`.
+   [Pairing a GPU machine](operating.md#pairing-a-gpu-machine) covers ports and errors.
+
+## Without Docker
+
+See the [README](../README.md#quickstart-one-machine-one-gpu): `uvx` or `pip`, on Python 3.12 or later. Start the
+broker with `IRIS_GENERATE_CALLER_TOKEN=1` and `IRIS_STATE_DIR` set, or the lease routes and buttons stay closed.

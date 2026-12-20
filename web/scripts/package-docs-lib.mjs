@@ -198,8 +198,8 @@ export const PACKAGES = [
       "docs/new-engine.md",
     ],
   },
-  // DESIGN.md and SECURITY.md stay out for now: the issue (#29) asks for the README and the operating guide.
-  { short: "iris", package: "argus-iris", repo: "smk762/argus-iris", docs: ["README.md", "docs/operating.md"] },
+  // DESIGN.md and SECURITY.md stay out for now: the issue (#29) asks for the README and the guides for using it.
+  { short: "iris", package: "argus-iris", repo: "smk762/argus-iris", docs: ["README.md", "docs/install.md", "docs/operating.md"] },
   {
     short: "herald",
     package: "argus-herald",

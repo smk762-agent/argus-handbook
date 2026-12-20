@@ -2359,13 +2359,18 @@
       "package": "argus-iris",
       "repo": "smk762/argus-iris",
       "branch": "dev",
-      "commit": "c7b792487b2e66b305a9f8705131715a45f8cba8",
-      "version": "0.2.5.dev33+gc7b7924",
+      "commit": "262252f29f93455619d23ce9e700f35b2e32c8d4",
+      "version": "0.5.1.dev71+g262252f",
       "pages": [
         {
           "file": "README.md",
           "slug": "",
           "title": "argus-iris"
+        },
+        {
+          "file": "docs/install.md",
+          "slug": "install",
+          "title": "Installing iris"
         },
         {
           "file": "docs/operating.md",
@@ -2496,6 +2501,150 @@
             "supersedes": [],
             "supersededBy": []
           }
+        },
+        {
+          "file": "docs/adr/0011-the-broker-reads-its-tokens-from-a-broker-only-file.md",
+          "slug": "adr/0011-the-broker-reads-its-tokens-from-a-broker-only-file",
+          "title": "0011. The broker reads its tokens from a broker-only file, never its container environment or the suite file",
+          "adr": {
+            "number": 11,
+            "status": "proposed",
+            "date": "2026-12-07",
+            "supersedes": [],
+            "supersededBy": []
+          }
+        },
+        {
+          "file": "docs/adr/0012-an-announced-node-keeps-its-url-until-it-is-forgotten.md",
+          "slug": "adr/0012-an-announced-node-keeps-its-url-until-it-is-forgotten",
+          "title": "0012. An announced node keeps its agent URL until an operator forgets it; a lapse does not free the name",
+          "adr": {
+            "number": 12,
+            "status": "accepted",
+            "date": "2026-12-13",
+            "supersedes": [],
+            "supersededBy": []
+          }
+        },
+        {
+          "file": "docs/adr/0013-close-every-write-route-while-the-caller-token-is-unset.md",
+          "slug": "adr/0013-close-every-write-route-while-the-caller-token-is-unset",
+          "title": "0013. Close every route that changes something while the caller token is unset",
+          "adr": {
+            "number": 13,
+            "status": "proposed",
+            "date": "2026-12-13",
+            "supersedes": [],
+            "supersededBy": []
+          }
+        },
+        {
+          "file": "docs/adr/0014-a-standalone-broker-generates-its-own-caller-token.md",
+          "slug": "adr/0014-a-standalone-broker-generates-its-own-caller-token",
+          "title": "0014. A standalone broker generates its own caller token, kept in its state volume",
+          "adr": {
+            "number": 14,
+            "status": "proposed",
+            "date": "2026-12-13",
+            "supersedes": [],
+            "supersededBy": []
+          }
+        },
+        {
+          "file": "docs/adr/0015-operators-edit-services-and-nodes-with-their-own-token.md",
+          "slug": "adr/0015-operators-edit-services-and-nodes-with-their-own-token",
+          "title": "0015. Operators add services and nodes from the dashboard, with a token callers never hold",
+          "adr": {
+            "number": 15,
+            "status": "proposed",
+            "date": "2026-12-13",
+            "supersedes": [],
+            "supersededBy": []
+          }
+        },
+        {
+          "file": "docs/adr/0016-outside-clients-read-a-versioned-surface.md",
+          "slug": "adr/0016-outside-clients-read-a-versioned-surface",
+          "title": "0016. Outside clients read a versioned surface, checked against a committed schema",
+          "adr": {
+            "number": 16,
+            "status": "proposed",
+            "date": "2026-12-14",
+            "supersedes": [],
+            "supersededBy": []
+          }
+        },
+        {
+          "file": "docs/adr/0017-ingress-relaxes-the-write-guard-and-grants-nothing.md",
+          "slug": "adr/0017-ingress-relaxes-the-write-guard-and-grants-nothing",
+          "title": "0017. Behind ingress the broker accepts same-host writes and the dashboard stops asking for tokens; nothing is granted",
+          "adr": {
+            "number": 17,
+            "status": "proposed",
+            "date": "2026-12-14",
+            "supersedes": [],
+            "supersededBy": []
+          }
+        },
+        {
+          "file": "docs/adr/0018-the-broker-advertises-itself-over-zeroconf-only-when-asked.md",
+          "slug": "adr/0018-the-broker-advertises-itself-over-zeroconf-only-when-asked",
+          "title": "0018. The broker advertises itself over zeroconf only when asked, never on loopback, and never with a token",
+          "adr": {
+            "number": 18,
+            "status": "proposed",
+            "date": "2026-12-16",
+            "supersedes": [],
+            "supersededBy": []
+          }
+        },
+        {
+          "file": "docs/adr/0019-the-operator-pairs-an-agent-with-one-command.md",
+          "slug": "adr/0019-the-operator-pairs-an-agent-with-one-command",
+          "title": "0019. An operator pairs an agent with one command, which holds a generated agent token and never one set by hand",
+          "adr": {
+            "number": 19,
+            "status": "proposed",
+            "date": "2026-12-16",
+            "supersedes": [],
+            "supersededBy": []
+          }
+        },
+        {
+          "file": "docs/adr/0020-forgetting-an-announced-node-takes-the-operator-token.md",
+          "slug": "adr/0020-forgetting-an-announced-node-takes-the-operator-token",
+          "title": "0020. Forgetting an announced node takes the operator token",
+          "adr": {
+            "number": 20,
+            "status": "accepted",
+            "date": "2026-12-16",
+            "supersedes": [],
+            "supersededBy": []
+          }
+        },
+        {
+          "file": "docs/adr/0021-an-operator-approves-an-announced-node-before-it-gets-admin-tokens.md",
+          "slug": "adr/0021-an-operator-approves-an-announced-node-before-it-gets-admin-tokens",
+          "title": "0021. An operator approves an announced node before it gets any tenant's admin token",
+          "adr": {
+            "number": 21,
+            "status": "accepted",
+            "date": "2026-12-16",
+            "supersedes": [],
+            "supersededBy": []
+          }
+        },
+        {
+          "file": "docs/adr/0022-ask-lower-classes-to-yield-and-end-them-after-a-grace.md",
+          "slug": "adr/0022-ask-lower-classes-to-yield-and-end-them-after-a-grace",
+          "title": "0022. A waiting higher class asks preemptible leases to yield, and ends them after a grace, only when switched on",
+          "adr": {
+            "number": 22,
+            "status": "proposed",
+            "date": "2026-12-20",
+            "supersedes": [],
+            "supersededBy": []
+          }
         }
       ],
       "held": [],
@@ -2511,9 +2660,22 @@
         "src/content/packages/iris/docs/adr/0008-place-a-registered-service-from-the-agents-inventory.md": "d32ab89c6f5aae03f624120a56ae25e648427835895117bebe227ae3bd076655",
         "src/content/packages/iris/docs/adr/0009-build-the-suites-service-directory-from-container-labels.md": "7fc2e6fe0a4b846bd46d87942e6338a77d99bc9a6abfbe6c88ab8bf595284164",
         "src/content/packages/iris/docs/adr/0010-deploy-through-octopus-with-a-report-only-staging-broker.md": "9fa0d49f6add5ffc1981884b874730ae88b0457c3637c7e0ad32124cf0f6bfe6",
-        "src/content/packages/iris/docs/adr/README.md": "f8eb642dce89f36e808c0cdf05784f8bfcfcc2188378d00b80eb4061d9ffba75",
-        "src/content/packages/iris/docs/operating.md": "cb14439d45f510cebc6e8db3a5a1fa557469f728efdb91ca3064747fecbc4fbf",
-        "src/content/packages/iris/README.md": "f1ba6d7a8e7f74e097e27b63cad0e01935e2bd05412934b782fca2fbb7ffa822"
+        "src/content/packages/iris/docs/adr/0011-the-broker-reads-its-tokens-from-a-broker-only-file.md": "fb6405e533ed8ed536687b2f41b400423ee394b2bac69174710ed1f77c63e26f",
+        "src/content/packages/iris/docs/adr/0012-an-announced-node-keeps-its-url-until-it-is-forgotten.md": "a30a6331df78c537c99af7c1937a7cd9e707ad14fa8502cc9ebabd96b9ac92e4",
+        "src/content/packages/iris/docs/adr/0013-close-every-write-route-while-the-caller-token-is-unset.md": "a2991e3317955f91d84400cccb80c5574b60d61444b394a8abf72c5a103bc47c",
+        "src/content/packages/iris/docs/adr/0014-a-standalone-broker-generates-its-own-caller-token.md": "cd62e062069fc56d35600137443e1a6aa6efad16312252ffc39b01b844c9466f",
+        "src/content/packages/iris/docs/adr/0015-operators-edit-services-and-nodes-with-their-own-token.md": "71fdbaaf6f6501c0dfb267e887cf1cf24bdfcf8f7b5db42492b55f20b194554e",
+        "src/content/packages/iris/docs/adr/0016-outside-clients-read-a-versioned-surface.md": "6da9b0c0cca68171c9f7df3dc7a595d25f87538737e790773722fc082b254f1f",
+        "src/content/packages/iris/docs/adr/0017-ingress-relaxes-the-write-guard-and-grants-nothing.md": "fd4b92115724cf736bc6f18baa587ee29ff5aafcc5f48f2ae6ee8b2dfacc49e2",
+        "src/content/packages/iris/docs/adr/0018-the-broker-advertises-itself-over-zeroconf-only-when-asked.md": "ebb39ff9766cf352239e641738f65ae570457a2dbe1f59b6578a4f467bc0555b",
+        "src/content/packages/iris/docs/adr/0019-the-operator-pairs-an-agent-with-one-command.md": "f8723389eaefb57621384b4fe7939cfee4e8cb51766980854bc0d6d4402be66f",
+        "src/content/packages/iris/docs/adr/0020-forgetting-an-announced-node-takes-the-operator-token.md": "0e784c3079d58c9d760b4e4dac45bd98bd05ff015cbd218a56c62e5e665cb3cc",
+        "src/content/packages/iris/docs/adr/0021-an-operator-approves-an-announced-node-before-it-gets-admin-tokens.md": "946d43739f1064d5769ee1546087a00bc2a574a762b0b3fd98b3077395c0dc05",
+        "src/content/packages/iris/docs/adr/0022-ask-lower-classes-to-yield-and-end-them-after-a-grace.md": "062962dd80693979dc1a2138faa7a5488bbe917d374b1a11b73beea6e70cb090",
+        "src/content/packages/iris/docs/adr/README.md": "3bfe562c2d7122cdb53eefe08cfa17c7f1c0d681feee4020654b73a3de065c96",
+        "src/content/packages/iris/docs/install.md": "62ff2201c8a09c66ba6a2f523e7adf6e0c49a95283c705ba64da5f030ece3552",
+        "src/content/packages/iris/docs/operating.md": "149e8fd03486896ea348b05fc0e902762520fd6e5b66bf72b607a33e18a568ad",
+        "src/content/packages/iris/README.md": "dc23caba8841a2750550f55a92147a5c7f5dbc8aa11058e525a4e74cd92da5b5"
       }
     },
     "herald": {
