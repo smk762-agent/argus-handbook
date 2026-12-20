@@ -32,5 +32,17 @@ The records below were backfilled from `CLAUDE.md`, `DESIGN.md` and merged PRs (
 | [0008](0008-place-a-registered-service-from-the-agents-inventory.md) | Place a registered service from the agents' inventory, never from what the caller says | accepted | 2026-11-23 |
 | [0009](0009-build-the-suites-service-directory-from-container-labels.md) | Build the suite's service directory from `argus.peer` container labels, read-only | accepted | 2026-11-23 |
 | [0010](0010-deploy-through-octopus-with-a-report-only-staging-broker.md) | Deploy through Octopus Deploy, staged through a report-only broker that holds no secrets | accepted | 2026-11-27 |
+| [0011](0011-the-broker-reads-its-tokens-from-a-broker-only-file.md) | The broker reads its tokens from a broker-only file, never its container environment or the suite file | proposed | 2026-12-07 |
+| [0012](0012-an-announced-node-keeps-its-url-until-it-is-forgotten.md) | An announced node keeps its agent URL until an operator forgets it; a lapse does not free the name | accepted | 2026-12-13 |
+| [0013](0013-close-every-write-route-while-the-caller-token-is-unset.md) | Close every route that changes something while the caller token is unset | proposed | 2026-12-13 |
+| [0014](0014-a-standalone-broker-generates-its-own-caller-token.md) | A standalone broker generates its own caller token, kept in its state volume | proposed | 2026-12-13 |
+| [0015](0015-operators-edit-services-and-nodes-with-their-own-token.md) | Operators add services and nodes from the dashboard, with a token callers never hold (amended by [0019](0019-the-operator-pairs-an-agent-with-one-command.md)) | proposed | 2026-12-13 |
+| [0016](0016-outside-clients-read-a-versioned-surface.md) | Outside clients read a versioned surface, checked against a committed schema | proposed | 2026-12-14 |
+| [0017](0017-ingress-relaxes-the-write-guard-and-grants-nothing.md) | Behind ingress the broker accepts same-host writes and the dashboard stops asking for tokens; nothing is granted | proposed | 2026-12-14 |
+| [0018](0018-the-broker-advertises-itself-over-zeroconf-only-when-asked.md) | The broker advertises itself over zeroconf only when asked, never on loopback, and never with a token | proposed | 2026-12-16 |
+| [0019](0019-the-operator-pairs-an-agent-with-one-command.md) | An operator pairs an agent with one command, which holds a generated agent token and never one set by hand | proposed | 2026-12-16 |
+| [0020](0020-forgetting-an-announced-node-takes-the-operator-token.md) | Forgetting an announced node takes the operator token | accepted | 2026-12-16 |
+| [0021](0021-an-operator-approves-an-announced-node-before-it-gets-admin-tokens.md) | An operator approves an announced node before it gets any tenant's admin token | accepted | 2026-12-16 |
+| [0022](0022-ask-lower-classes-to-yield-and-end-them-after-a-grace.md) | A waiting higher class asks preemptible leases to yield, and ends them after a grace, only when switched on | proposed | 2026-12-20 |
 
 `0000-template.md` is cortex's template, not a decision; its link to ADR-0001 points at cortex's record.
