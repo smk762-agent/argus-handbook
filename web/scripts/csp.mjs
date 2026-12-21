@@ -19,7 +19,7 @@
 // Directives a <meta> CSP can't carry (frame-ancestors) and the companion
 // headers go in out/_headers, which Cloudflare Pages reads.
 //
-//   node scripts/csp.mjs [outDir]   (run by `npm run build`)
+//   node scripts/csp.mjs [outDir]   (run by `npm run build`, after jsonld.mjs)
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";

@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { PACKAGE_DOCS, packageHref, subPages } from "@/lib/packageDocs";
 import { SITE_URL } from "@/lib/site";
 
-import robots from "./robots";
+import robots, { CONTENT_SIGNAL } from "./robots";
 import sitemap from "./sitemap";
 
 /** Every route the export writes, from the files: each static page.mdx/page.tsx, and the package routes it generates. */
@@ -35,5 +35,12 @@ describe("the sitemap", () => {
 
   it("is named in robots.txt", () => {
     expect(robots().sitemap).toBe(`${SITE_URL}/sitemap.xml`);
+  });
+
+  it("declares Content-Signal for search, AI input and AI training", () => {
+    const rules = robots().rules;
+    const rule = Array.isArray(rules) ? rules[0] : rules;
+    expect(rule.other?.["Content-Signal"]).toBe(CONTENT_SIGNAL);
+    expect(CONTENT_SIGNAL).toBe("search=yes, ai-input=yes, ai-train=yes");
   });
 });

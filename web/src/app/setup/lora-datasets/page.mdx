@@ -1,0 +1,136 @@
+import { pageMetadata } from "@/lib/pageMeta";
+
+export const metadata = pageMetadata({
+  title: "LoRA datasets",
+  path: "/setup/lora-datasets/",
+  description:
+    "How to curate a LoRA training set with argus-curator, caption it with argus-lens, emit configs with argus-forge, train with kohya sd-scripts, OneTrainer or diffusers, and score the LoRA with argus-proof.",
+});
+
+# LoRA datasets
+
+A LoRA is only as good as the set it trained on. The Argus suite splits that
+work across four packages, then a trainer you already run:
+
+1. [argus-quarry](/packages/quarry) acquires images (optional).
+2. [argus-curator](/packages/curator) curates and exports the set.
+3. [argus-lens](/packages/lens) writes a caption for each image.
+4. [argus-forge](/packages/forge) emits a training config.
+5. kohya sd-scripts, OneTrainer or diffusers trains the LoRA.
+6. [argus-proof](/packages/proof) scores the trained LoRA.
+
+[argus-quarry](/packages/quarry) is optional: it collects public-domain and
+CC0 images with their provenance. Everything after it works on a folder of
+images you already have. Each package's own docs stay the source of truth.
+This page is the map.
+
+Studio's [Curate](https://studio.dragonhound.dev/curate/),
+[Caption](https://studio.dragonhound.dev/),
+[Forge](https://studio.dragonhound.dev/forge/) and
+[Proof](https://studio.dragonhound.dev/proof/) pages are the same stages in a
+browser. Cull, Lightbox and the Proof demo replay recorded output with no GPU.
+
+## 1. Decide what the LoRA is for
+
+Curator and lens share one `TargetProfile` (from
+[argus-cortex](/packages/cortex)). Set it once:
+
+| Field | Values |
+|---|---|
+| `target_style` | `photo` or `anime` |
+| `target_backend` | `sdxl`, `flux-dev-1`, … |
+| `target_category` | `identity`, `wardrobe`, `pose_composition`, `setting` or `concept` |
+| `checkpoint` | the base model file, or unset to use the SDXL base |
+
+`identity` is a person or character. `concept` is a style or visual idea: face
+count never lowers an image's score. The category also seeds forge's repeats,
+epochs, learning rate, rank and alpha.
+
+Name the trainer and the base plainly when you talk about a run: **SDXL** or
+**Flux**, trained with **kohya sd-scripts**, **OneTrainer**, or **diffusers**.
+
+## 2. Curate with argus-curator
+
+[argus-curator](/packages/curator) scans a folder, scores each image for
+training, drops near-duplicates, and can cluster faces. Optional checks add
+apparent age, scene, garments, nudity and a policy verdict. See
+[Moderation](/setup/moderation) for how those judges fit together.
+
+```bash
+argus-curator scan /data/raw --faces --copy-to /data/export
+```
+
+An export copies (or symlinks) the keepers and writes `manifest.jsonl`. Every
+excluded image gets a `keep_reason`, so the folder is also an audit trail.
+Keep identity **reference** images out of the training set: proof compares
+outputs with those references, and a leaked training frame measures
+memorisation, not likeness
+([proof ADR-0003](/packages/proof/adr/0003-hold-identity-references-out-of-the-training-set)).
+
+Details: [CLI](/packages/curator/cli), [manifest](/packages/curator/manifest).
+
+## 3. Caption with argus-lens
+
+[argus-lens](/packages/lens) writes a `.txt` sidecar next to each image: tags
+and prose assembled for training, with a trigger word if you use one. Point it
+at the **source** images; forge later copies those sidecars next to the
+exported keepers.
+
+```bash
+argus-lens caption /data/raw --format txt --backend hybrid --trigger sks_person
+```
+
+Local captioning needs a GPU or a vision model behind
+[Ollama](/setup/services/ollama) or another
+[OpenAI-compatible server](/setup/services/openai-compatible). Hosted APIs
+need no local GPU ([hosted inference](/setup/services/hosted-apis)).
+
+Details: [usage](/packages/lens/usage), [CLI](/packages/lens/cli).
+
+## 4. Emit a training config with argus-forge
+
+[argus-forge](/packages/forge) reads the curator export (images,
+`manifest.jsonl`, caption sidecars) and writes trainer-native files under
+`<export>/forge/<trainer>/`:
+
+| Trainer | What forge writes | Who runs it |
+|---|---|---|
+| **kohya sd-scripts** | `dataset.toml`, `config.toml`, and `train.sh` for `sdxl_train_network.py` | you, or forge's `-train` image |
+| **OneTrainer** | `concepts.json` and a partial `config.json` | OneTrainer's own UI |
+| **diffusers** | `metadata.jsonl` and `train.sh` for `train_text_to_image_lora_sdxl.py` | the diffusers script |
+
+kohya does not recurse into subfolders, so forge writes one subset per image
+directory. A flattened export that collided on file names is left uncaptioned
+rather than paired with the wrong sidecar.
+
+If curator recorded body pose ([argus-puppet](/packages/puppet)), forge warns
+when one pose holds 75% or more of the set. It does not change repeats. See
+[Body pose](/setup/body-pose).
+
+Setup for the trainers: [Trainers](/setup/services/trainers). Forge's
+`-train` image ships kohya sd-scripts at `/opt/sd-scripts`. An armed
+`POST /run` is shell access on that host: keep the port on loopback.
+
+## 5. Train, then score with argus-proof
+
+Train on a [GPU host](/setup/services/gpu-host). Put the finished LoRA in
+ComfyUI's `models/loras/` tree ([Checkpoints and LoRAs](/setup/services/checkpoints-loras),
+[ComfyUI](/setup/services/comfyui)).
+
+[argus-proof](/packages/proof) generates a sample grid from the LoRA and
+scores it against the curated set: identity, prompt match, and whether the
+outputs collapsed onto one pose or copied a training frame. It drives
+ComfyUI. SDXL and Flux each have a workflow; Flux also needs its text
+encoders and VAE on disk.
+
+Score more than the last checkpoint. A run that peaks early and then
+overfits is common; the Proof demo is one recorded SDXL identity LoRA scored
+every 320 steps.
+
+## What this page does not cover
+
+- Installing each package: start from its docs page, linked above.
+- Speech sets: curator and lens also take a speech `TargetProfile`; that is
+  a different pipeline.
+- Generating new images with a finished LoRA: [argus-darkroom](/packages/darkroom)
+  is the guarded generator, not a trainer.

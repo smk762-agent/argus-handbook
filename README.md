@@ -2,7 +2,7 @@
 
 Public docs for the [Argus suite](https://github.com/smk762/argus-cortex/blob/dev/SUITE.md), served at **https://docs.dragonhound.dev**.
 
-- **Setup and services** (`/setup/`): the external services the Argus packages depend on (GPU host, ComfyUI, Ollama, vLLM, NudeNet, SingGuard, model downloads, …), who uses each one and how to set it up; how moderation fits together; and what each demo UI needs live.
+- **Setup and services** (`/setup/`): the external services the Argus packages depend on (GPU host, ComfyUI, Ollama, vLLM, NudeNet, SingGuard, model downloads, …), who uses each one and how to set it up; how moderation fits together; how a LoRA dataset is curated, captioned, trained and scored; and what each demo UI needs live.
 - **Packages** (`/packages/`): each package's own README and `docs/` pages, imported from its `dev` branch at a recorded commit.
 
 The demo UIs are separate sites: [Studio](https://studio.dragonhound.dev/), [Lightbox](https://lightbox.dragonhound.dev/) and [Realms](https://realms.dragonhound.dev/). These pages used to live under Studio's `/docs`; its captioning concept pages stay there, next to the tool.
@@ -22,7 +22,7 @@ npx serve out      # look at the built site
 | Command | What it does |
 |---|---|
 | `npm run dev` | Dev server on :3000. |
-| `npm run build` | Static export to `out/`, then `scripts/csp.mjs` adds a hash-based CSP to every page and writes `out/_headers`. |
+| `npm run build` | Static export to `out/`, then `scripts/jsonld.mjs` writes JSON-LD into every docs page, and `scripts/csp.mjs` adds a hash-based CSP to every page and writes `out/_headers`. |
 | `npm run lint` / `npm run typecheck` | ESLint, `tsc --noEmit`. |
 | `npm test` | Vitest: the service and package registries, the doc renderer, every in-site link and anchor, and the opsec gate over every page. |
 | `npm run docs:check` | Offline: the imported package docs match `schema/docs.json` and pass the opsec gate. |

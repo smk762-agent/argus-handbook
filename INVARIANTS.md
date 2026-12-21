@@ -29,6 +29,8 @@ is `continue-on-error`, a violation is in its summary, not a red check.
 | Another repo's link into the handbook (`web/schema/inbound.json`) that misses its page or heading | `scripts/check-inbound.mjs` (`npm run check:inbound`) in `ci.yml` job `static-overflow` |
 | A service in `services.ts` without its page, its `<ServiceFacts id>`, users, official guides or a docs nav entry | `services.test.ts` "has a page, users and official guides", "puts every service in the docs nav" |
 | A route on disk missing from the sitemap, or a sitemap robots.txt doesn't name | `sitemap.test.ts` "lists every page once, as its canonical URL with the trailing slash", "is named in robots.txt" |
+| robots.txt missing the Content-Signal that search, AI input and AI training may use the docs | `sitemap.test.ts` "declares Content-Signal for search, AI input and AI training" |
+| A docs page exported without JSON-LD, or a JSON-LD block whose `<` could close the script tag | `jsonLd.test.ts` "injects one JSON-LD block before </head>, and skips a noindex page", "escapes < in the JSON so a title cannot close the script tag" |
 | The Bombadil run leaving the served build for a live site | Bombadil `staysOnTheBuild` (the spec also cancels clicks on off-site links) |
 | A page React never takes over in the Bombadil run (then every row below holds for nothing) | Bombadil `pageHydrates` (`web/bombadil/spec.ts`, `ci.yml` job `bombadil`) |
 | A heading that shares its id with another element, or an "On this page" entry whose `#anchor` is not on the page, in any state a random walk reaches | Bombadil `headingIdsAreUnique`, `tocAnchorsResolve` |

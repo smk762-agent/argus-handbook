@@ -46,7 +46,7 @@ both (packs `pack-argus-iris-197a605726` and `pack-argus-iris-615931fc82`).
   It never mounts `/etc/argus` or a parent of the suite file.
 - The file is `broker.env`: `NAME=value` lines, owned by root, group 8120, mode 640, in a directory of its own (mode
   750, group 8120).
-- Octopus's deploy step (`.octopus/scripts/deploy-broker.sh`) writes it for production under `$IRIS_DEPLOY_ROOT/secrets`
+- Octopus's deploy step (`scripts/deploy/deploy-broker.sh`) writes it for production under `$IRIS_DEPLOY_ROOT/secrets`
   from the variables it already gets, by temporary file and rename, prints only the names, and unsets the token
   variables before any `docker` call. A changed file forces a recreate, since `argus-iris serve` copies the tokens in at
   start. The staging broker keeps `ARGUS_ENV_FILE=off` and gets no file (ADR-0010).

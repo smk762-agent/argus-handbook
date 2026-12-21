@@ -34,7 +34,7 @@ Not checked out? Read https://github.com/smk762/argus-cortex/blob/dev/SUITE.md
 # from web/
 npm ci
 npm run dev            # next dev on :3000
-npm run build          # static export to out/, then scripts/csp.mjs (per-page CSP + out/_headers)
+npm run build          # static export to out/, then scripts/jsonld.mjs (JSON-LD) and scripts/csp.mjs (per-page CSP + out/_headers)
 npm run lint           # eslint
 npm run typecheck      # tsc --noEmit
 npm test               # vitest: registries, renderer, links and anchors, opsec gate
@@ -66,6 +66,8 @@ node web/vendor/dh/sync-shared.mjs --check . --against https://dragonhound.dev/b
   `scripts/csp.mjs`'s `HEADERS` (written to `out/_headers`).
 - **CSP is generated at build time** (`scripts/csp.mjs`), with no third-party origins. The only script we add is the
   external theme script. No `dangerouslySetInnerHTML`, no `rehype-raw`, no inline `<script>`, no remote images.
+  JSON-LD is written into the exported HTML by `scripts/jsonld.mjs` after `next build` (data, not a running script);
+  `csp.mjs` then hashes that block with the rest.
 - **Links.** Internal routes have no `/docs` prefix. Studio's tools and captioning pages are absolute
   `https://studio.dragonhound.dev/…` links. Off-site links go through `ExternalLink`.
 - **A new service page**: an entry in `src/content/services.ts`, then `src/app/setup/services/<id>/page.mdx` with

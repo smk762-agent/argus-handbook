@@ -2359,8 +2359,8 @@
       "package": "argus-iris",
       "repo": "smk762/argus-iris",
       "branch": "dev",
-      "commit": "262252f29f93455619d23ce9e700f35b2e32c8d4",
-      "version": "0.5.1.dev71+g262252f",
+      "commit": "3b7eb560c83733adaf92d487455cb287f132356d",
+      "version": "0.6.1.dev4+g3b7eb56",
       "pages": [
         {
           "file": "README.md",
@@ -2645,6 +2645,82 @@
             "supersedes": [],
             "supersededBy": []
           }
+        },
+        {
+          "file": "docs/adr/0023-answer-only-to-private-host-names.md",
+          "slug": "adr/0023-answer-only-to-private-host-names",
+          "title": "0023. The broker and agent answer only to names nobody outside the network can point at them",
+          "adr": {
+            "number": 23,
+            "status": "accepted",
+            "date": "2026-12-20",
+            "supersedes": [],
+            "supersededBy": []
+          }
+        },
+        {
+          "file": "docs/adr/0024-admin-reads-and-agent-snapshots-need-a-token.md",
+          "slug": "adr/0024-admin-reads-and-agent-snapshots-need-a-token",
+          "title": "0024. The routes that describe the install, and the agent's snapshot, need a token",
+          "adr": {
+            "number": 24,
+            "status": "accepted",
+            "date": "2026-12-20",
+            "supersedes": [],
+            "supersededBy": []
+          }
+        },
+        {
+          "file": "docs/adr/0025-an-operator-approves-a-tenants-services.md",
+          "slug": "adr/0025-an-operator-approves-a-tenants-services",
+          "title": "0025. A tenant's service gets no request until an operator approves where it is and which paths it uses",
+          "adr": {
+            "number": 25,
+            "status": "superseded",
+            "date": "2026-12-20",
+            "supersedes": [],
+            "supersededBy": [
+              26
+            ]
+          }
+        },
+        {
+          "file": "docs/adr/0026-an-approval-covers-the-lease-targets-a-service-claims.md",
+          "slug": "adr/0026-an-approval-covers-the-lease-targets-a-service-claims",
+          "title": "0026. An approval covers where a tenant's service is, which paths it uses and which lease targets it claims",
+          "adr": {
+            "number": 26,
+            "status": "accepted",
+            "date": "2026-12-20",
+            "supersedes": [
+              25
+            ],
+            "supersededBy": []
+          }
+        },
+        {
+          "file": "docs/adr/0027-a-token-less-agent-shows-its-inventory-to-its-own-machine.md",
+          "slug": "adr/0027-a-token-less-agent-shows-its-inventory-to-its-own-machine",
+          "title": "0027. An agent with no token shows its container inventory to callers on its own machine only",
+          "adr": {
+            "number": 27,
+            "status": "accepted",
+            "date": "2026-12-20",
+            "supersedes": [],
+            "supersededBy": []
+          }
+        },
+        {
+          "file": "docs/adr/0028-serve-a-loopback-only-port-only-on-its-own-machine.md",
+          "slug": "adr/0028-serve-a-loopback-only-port-only-on-its-own-machine",
+          "title": "0028. Use a loopback-only port on the broker's own machine",
+          "adr": {
+            "number": 28,
+            "status": "proposed",
+            "date": "2026-12-20",
+            "supersedes": [],
+            "supersededBy": []
+          }
         }
       ],
       "held": [],
@@ -2660,7 +2736,7 @@
         "src/content/packages/iris/docs/adr/0008-place-a-registered-service-from-the-agents-inventory.md": "d32ab89c6f5aae03f624120a56ae25e648427835895117bebe227ae3bd076655",
         "src/content/packages/iris/docs/adr/0009-build-the-suites-service-directory-from-container-labels.md": "7fc2e6fe0a4b846bd46d87942e6338a77d99bc9a6abfbe6c88ab8bf595284164",
         "src/content/packages/iris/docs/adr/0010-deploy-through-octopus-with-a-report-only-staging-broker.md": "9fa0d49f6add5ffc1981884b874730ae88b0457c3637c7e0ad32124cf0f6bfe6",
-        "src/content/packages/iris/docs/adr/0011-the-broker-reads-its-tokens-from-a-broker-only-file.md": "fb6405e533ed8ed536687b2f41b400423ee394b2bac69174710ed1f77c63e26f",
+        "src/content/packages/iris/docs/adr/0011-the-broker-reads-its-tokens-from-a-broker-only-file.md": "ca7455f42fa3722f30ea121945304f9c5988b418fbd2c623807219269fdaa469",
         "src/content/packages/iris/docs/adr/0012-an-announced-node-keeps-its-url-until-it-is-forgotten.md": "a30a6331df78c537c99af7c1937a7cd9e707ad14fa8502cc9ebabd96b9ac92e4",
         "src/content/packages/iris/docs/adr/0013-close-every-write-route-while-the-caller-token-is-unset.md": "a2991e3317955f91d84400cccb80c5574b60d61444b394a8abf72c5a103bc47c",
         "src/content/packages/iris/docs/adr/0014-a-standalone-broker-generates-its-own-caller-token.md": "cd62e062069fc56d35600137443e1a6aa6efad16312252ffc39b01b844c9466f",
@@ -2671,11 +2747,17 @@
         "src/content/packages/iris/docs/adr/0019-the-operator-pairs-an-agent-with-one-command.md": "f8723389eaefb57621384b4fe7939cfee4e8cb51766980854bc0d6d4402be66f",
         "src/content/packages/iris/docs/adr/0020-forgetting-an-announced-node-takes-the-operator-token.md": "0e784c3079d58c9d760b4e4dac45bd98bd05ff015cbd218a56c62e5e665cb3cc",
         "src/content/packages/iris/docs/adr/0021-an-operator-approves-an-announced-node-before-it-gets-admin-tokens.md": "946d43739f1064d5769ee1546087a00bc2a574a762b0b3fd98b3077395c0dc05",
-        "src/content/packages/iris/docs/adr/0022-ask-lower-classes-to-yield-and-end-them-after-a-grace.md": "062962dd80693979dc1a2138faa7a5488bbe917d374b1a11b73beea6e70cb090",
-        "src/content/packages/iris/docs/adr/README.md": "3bfe562c2d7122cdb53eefe08cfa17c7f1c0d681feee4020654b73a3de065c96",
-        "src/content/packages/iris/docs/install.md": "62ff2201c8a09c66ba6a2f523e7adf6e0c49a95283c705ba64da5f030ece3552",
-        "src/content/packages/iris/docs/operating.md": "149e8fd03486896ea348b05fc0e902762520fd6e5b66bf72b607a33e18a568ad",
-        "src/content/packages/iris/README.md": "dc23caba8841a2750550f55a92147a5c7f5dbc8aa11058e525a4e74cd92da5b5"
+        "src/content/packages/iris/docs/adr/0022-ask-lower-classes-to-yield-and-end-them-after-a-grace.md": "6071b827300860fd47c57f0253575b1f3414e791d86c8476b5ed496df63f3ada",
+        "src/content/packages/iris/docs/adr/0023-answer-only-to-private-host-names.md": "63949b2df5501ba58b50e95e0c379936424d41b11eae6c7cefe68acfa2b650d8",
+        "src/content/packages/iris/docs/adr/0024-admin-reads-and-agent-snapshots-need-a-token.md": "03046956f9acd8f412664ab002792d54649d604473cf09fd3015ef28658d1602",
+        "src/content/packages/iris/docs/adr/0025-an-operator-approves-a-tenants-services.md": "c262fddb6bffb67a10b99d461629003d241294082d6248fd134c285ff890ac34",
+        "src/content/packages/iris/docs/adr/0026-an-approval-covers-the-lease-targets-a-service-claims.md": "fd73dd9b8efd58a2131d8b707a5056f724ca5e146bd3e181d51f44144744de74",
+        "src/content/packages/iris/docs/adr/0027-a-token-less-agent-shows-its-inventory-to-its-own-machine.md": "6010f86171aeef1728d7620d91d3a593eee289feeb7cd6601ad07bc190108ccd",
+        "src/content/packages/iris/docs/adr/0028-serve-a-loopback-only-port-only-on-its-own-machine.md": "513f2325efe7b28a91411b8d3472ef66786793602d54a3f5d59b796d46770be5",
+        "src/content/packages/iris/docs/adr/README.md": "93061558ef09f1df9ac554bd48313bfb9b9af3577874b32b5692bd89e917d7ff",
+        "src/content/packages/iris/docs/install.md": "1cd2e9670f0b7ef784f8c8955dc8f52b87018c4e13180cf03c6142bf0c16b919",
+        "src/content/packages/iris/docs/operating.md": "31b88e15490f12c24080b1a1d13f2066d6f792681963be8ac09b677c5202293c",
+        "src/content/packages/iris/README.md": "234b1af147192876d8d3ac0747cbb47c0311c5278b671d086f678e8fd7382c2e"
       }
     },
     "herald": {

@@ -58,6 +58,10 @@ to then passes the write guard under any host name, and the dashboard asks for n
 write route still needs its token, so the proxy must add it. Leave it unset everywhere else. The dashboard works under
 a path prefix either way; point the proxy at `/ui/`, with the trailing slash.
 
+`IRIS_PAIRING_URL` is the address other machines use for this broker, which the Connect tab puts in its command in
+place of the browser's guess. Set it to `none` while there is no such address (the port is not published), and the tab
+says so instead of showing a command. The Home Assistant add-on sets it.
+
 `IRIS_ZEROCONF=1` advertises the broker on the LAN over zeroconf (mDNS), as `_argus-iris._tcp` at its port, so a
 client such as the Home Assistant integration can offer it without a typed URL (ADR-0018). It is off by default, and
 does nothing while the broker listens on a loopback address. The TXT records are the package `version`, the
@@ -72,17 +76,16 @@ when advertising fails, the broker logs `zeroconf_not_advertised` with the reaso
 
 0.3.0 moved the image from root to uid 8120 (group `argus`). Upgrading a broker from 0.2.x, in this order:
 
-1. **Deploy 0.5.0 or later, not 0.3.x or 0.4.x, through Octopus.** Before 0.5.0 the render step wrote the config
-   `root:root`, mode 640, which the release's own `check` cannot read: the step fails with
-   `Permission denied: '/cfg/iris.yaml.next'`. 0.5.0's scripts give the deploy directory and its files group 8120. By
-   hand, run `chgrp -R 8120 <deploy directory>` once instead
-   (`IRIS_DEPLOY_ROOT`; its default is set in `.octopus/scripts/deploy-broker.sh`).
+1. **Make the config readable by group 8120.** The broker must be able to read `iris.yaml` and `policy.yaml`:
+   `chgrp 8120` them and keep mode 640. If you deploy with the scripts in `scripts/deploy/`, use 0.5.0 or later,
+   which does this itself; earlier render steps wrote `root:root` and failed with
+   `Permission denied: '/cfg/iris.yaml.next'`.
 2. **Stop the old broker, then chown its state volume, then start the new one.** Changing the volume while 0.2.x still
    runs does not hold: it rewrites `registrations.json` as root, mode 600, at its next registration. The new broker
    then logs `registrations_unreadable`, starts with no registrations, and replaces the file at its first save. The
    tenants come back as they re-register, within `registration_ttl_s`, but nodes and services added in **Manage**
-   and node approvals do not ([Troubleshooting](#troubleshooting)). With Octopus, run the two commands below on the
-   broker host right before you deploy, and deploy straight after.
+   and node approvals do not ([Troubleshooting](#troubleshooting)). Run the two commands below on the broker host, then
+   start the new broker straight after.
 
    ```bash
    docker stop argus-iris    # the broker's container (`container_name` in deploy/broker.compose.yaml)
@@ -91,15 +94,15 @@ when advertising fails, the broker logs `zeroconf_not_advertised` with the reaso
 
 ### Deploying a fleet by hand
 
-A fleet needs no deploy tool. The scripts in [.octopus/scripts/](../.octopus/scripts/) read plain environment variables,
+A fleet needs no deploy tool. The scripts in [scripts/deploy/](../scripts/deploy/) read plain environment variables,
 so they run the same from a shell as from Octopus. On the broker host, from a checkout of the release you deploy:
 
 ```bash
-export IRIS_ENV=production IRIS_TAG=0.5.0 HOST_IP=<the LAN address services bind to>
+export IRIS_ENV=production IRIS_TAG=0.6.0 HOST_IP=<the LAN address services bind to>
 # Writes {iris,policy}.yaml.next in the deploy directory (IRIS_DEPLOY_ROOT) and checks them with the release's own image.
-IRIS_CONFIG_BODY="$(cat iris.yaml)" IRIS_POLICY_BODY="$(cat policy.yaml)" sudo -E .octopus/scripts/render-config.sh
+IRIS_CONFIG_BODY="$(cat iris.yaml)" IRIS_POLICY_BODY="$(cat policy.yaml)" sudo -E scripts/deploy/render-config.sh
 # Swaps the files in and restarts the broker only when something changed.
-sudo -E .octopus/scripts/deploy-broker.sh
+sudo -E scripts/deploy/deploy-broker.sh
 ```
 
 `render-config.sh` prints the diff against the deployed files and an `approval` list: read it before you run
@@ -108,12 +111,12 @@ sudo -E .octopus/scripts/deploy-broker.sh
 given stay in that file as they are: to remove one, delete its line and restart the broker. On each GPU host:
 
 ```bash
-IRIS_TAG=0.5.0 IRIS_AGENT_NODE=<node name in iris.yaml> HOST_IP=<LAN address> IRIS_BROKER_URL=http://<broker>:8120 \
-  IRIS_AGENT_TOKEN=<agent token> .octopus/scripts/deploy-agent.sh
+IRIS_TAG=0.6.0 IRIS_AGENT_NODE=<node name in iris.yaml> HOST_IP=<LAN address> IRIS_BROKER_URL=http://<broker>:8120 \
+  IRIS_AGENT_TOKEN=<agent token> scripts/deploy/deploy-agent.sh
 ```
 
 It replaces the running agent and waits until it reports that version. `IRIS_ENV=staging` runs the report-only
-broker on `:8121` instead.
+broker on `:8121` instead; with `IRIS_AGENT_TOKEN` exported, the script gives it the read-only token it needs.
 
 ### Octopus Deploy (optional)
 
@@ -154,7 +157,8 @@ every minute (`POST /nodes`, authenticated with the agent token) and becomes a n
 (`IRIS_AGENT_URL` overrides that). Configured nodes win on name; `DELETE /nodes/{name}` forgets an announced one. An announced node keeps its address,
 lapsed or not: if a host's address changes (a re-IP, a new DHCP lease, often without `IRIS_AGENT_URL`), its
 announcements get a 409 and the node stays lapsed until it is forgotten (ADR-0012). `/registry` shows the last refused
-announcement on the node (`refused`: its URL, when, how many since), until the node is forgotten. Forgetting needs the operator token
+announcement on the node (`refused`: its URL, when, how many since), until the node is forgotten; the dashboard shows it on the node's row under **Services** > **Nodes**
+and marks the tab. Forgetting needs the operator token
 (`IRIS_OPERATOR_TOKEN`, ADR-0020); without one, stop the broker and remove the node from `registrations.json`.
 
 **Approve a new node before its services need an admin token** ([ADR-0021](adr/0021-an-operator-approves-an-announced-node-before-it-gets-admin-tokens.md)). An
@@ -178,7 +182,7 @@ again (0.4.0 does not keep the mark): check the list.
 
 The dashboard's **Connect** tab has one command under **Add a GPU host** ([ADR-0019](adr/0019-the-operator-pairs-an-agent-with-one-command.md)).
 Run it on the GPU machine: it starts the agent in Docker with this broker's address, a node name and the agent token,
-and the node appears on the GPUs tab within a minute. If it will run services with an admin token, then press **Approve**
+publishes port 9110 on the machine's LAN address only (type it in; Docker's published ports bypass ufw), and the node appears on the GPUs tab within a minute. If it will run services with an admin token, then press **Approve**
 for it under **Services**.
 
 - **The agent token** goes into the command only when you press the button for it, which needs the operator token. A
@@ -228,12 +232,32 @@ A service takes the config file's fields except `id` (the path) and `token_env`:
 is kept (mode 600) and never shown back. Leave it out to keep the current one, or send `""` to clear it. A node is
 removed only once no operator service uses it.
 
+### Approving a tenant's services
+
+A service a tenant registered gets no request from iris until an operator has seen where it is, which paths it uses
+and which lease targets it claims (ADR-0025, ADR-0026). Until then it shows as awaiting approval, and iris places no lease on it: the caller is granted one with no
+address and uses its own. On the **Services** tab, check the address, container, paths and lease targets under the tenant and press
+**Approve**. Without the dashboard:
+
+```sh
+curl -s -H "$OP" http://rtx3090:8120/registry        # each placement has "approval" and "approved"
+curl -s -X POST -H "$OP" -H 'Content-Type: application/json' -d '{"approvals": ["<id>"]}' \
+  http://rtx3090:8120/operator/tenants/<tenant>/approve
+```
+
+A changed address, port, container, path or lease target needs approving again. So does a service approved on a
+development build of 0.6.0 whose approvals did not cover lease targets.
+
 ### Service directory
 
 Any container whose compose file labels it `argus.peer: <name>` (the name callers ask for: `nudenet`, `singguard`,
 `lens`) is listed in iris's service directory, GPU or not. iris finds it in the node agents' inventories and reaches it
 at the agent's host and the published port. The rules match registered residents: the optional `argus.port` label picks
-one when a container publishes several, and a loopback-only bind is reported and not served. Health comes from
+one when a container publishes several. A port published only on loopback is used when the node's `agent_url` is that
+same loopback address (`localhost` covers `127.0.0.1` and `::1`), and `/directory/{peer}` and `/directory/sd` give it
+only to callers on loopback; otherwise it is reported and not served. A lease's `base_url` is not filtered this way, so
+publish on the LAN a service that callers elsewhere lease. A tunnelled agent also looks local: don't reach a remote
+agent through a loopback `agent_url` (#249). Health comes from
 `argus.health` (default `/health`) every 30 s. A body that validates as argus-cortex's `ServiceHealth` is read through
 that model (`health.contract` is true); anything else is read field by field and is up or down by its HTTP status.
 `health.capabilities` is always a list of the names that are on, whether the service sent a list or a map of name to
@@ -317,8 +341,9 @@ curl -X POST -H "Authorization: Bearer $ARGUS_GPU_BROKER_TOKEN" http://rtx3090:8
 It needs `ARGUS_GPU_BROKER_TOKEN` (callers) and `IRIS_AGENT_TOKEN` (matching the agents') set on the broker.
 
 The other manual action frees a resident's VRAM through its adapter: Ollama gets `keep_alive: 0` for that model,
-ComfyUI `POST /free`, an argus-http service its `evict_path` (GPU to CPU, kept warm) or else its `unload_path`, and an
-external service (Immich's ML server) has its container stopped, only with `evict_by: stop` (else 422). A busy
+ComfyUI `POST /free`, a llama.cpp router `POST /models/unload` for each model it runs, an argus-http service its
+`evict_path` (GPU to CPU, kept warm) or else its `unload_path`, and an external service (Immich's ML server) or a
+vLLM, SGLang or single-model llama.cpp server has its container stopped, only with `evict_by: stop` (else 422). A busy
 resident is refused with 409; iris then waits until the agent sees the memory come back (`evict_confirm_s`, 30 s) and
 reports what the resident still holds (a CUDA context, say, which only a restart frees):
 
