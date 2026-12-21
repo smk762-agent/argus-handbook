@@ -9,12 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- robots.txt now carries `Content-Signal: search=yes, ai-input=yes, ai-train=yes`, matching dragonhound.dev: search, answer engines and AI training may use the docs.
+- The argus-iris docs are re-imported at its `dev` head (`0.6.1.dev4+g3b7eb56`). The package page had still been showing the previous import.
 - Dependabot waits until a GitHub Actions release is 7 days old before proposing it (`cooldown`), so a bad or hijacked release has time to be caught.
 - CI calls argus-ci at its `v1.0.0` release, pinned by commit SHA, instead of the moving `@v1` tag; Dependabot proposes each later argus-ci release as a PR.
 - CI calls argus-ci at its `v1.2.0` release (suite-check and the pages-deploy action).
 
 ### Added
 
+- JSON-LD (`schema.org`) on every docs page: `WebSite` and `Organization` on each, a `WebPage` on the home page, and a `TechArticle` with breadcrumbs elsewhere. The block is written into the static HTML after the export, then hashed into the page CSP.
+- [LoRA datasets](https://docs.dragonhound.dev/setup/lora-datasets/): how argus-curator, argus-lens, argus-forge and argus-proof take a folder of images to a trained LoRA, naming kohya sd-scripts, OneTrainer, diffusers, SDXL and Flux.
 - argus-iris's installation guide under `/packages/iris/install/`, with per-platform prerequisites and a check that the install worked. The iris pages are re-imported with it, which also brings in ADRs 0011 to 0022.
 - Property-based UI tests (#75): CI's `bombadil` job (argus-ci's reusable workflow) drives a browser around the static export at random for three minutes and checks `web/bombadil/spec.ts` in every state: heading ids and "On this page" anchors, the sidebar's current page, the theme toggle, the before/after slider and its dialog, sideways scroll, images, and `/packages/` pages, on top of Bombadil's defaults. It runs on `npm run build:bombadil`, the export without the per-page CSP, because Bombadil rewrites the inline scripts the CSP hashes and the page would never hydrate; the spec fails if a page does not hydrate, and it cancels clicks on off-site links so the run stays on the build. The job reports without failing (`continue-on-error`) while the spec beds in.
 - `/llms.txt` ([llmstxt.org](https://llmstxt.org/)): a Markdown index of every page for coding agents and answer engines, built from the nav manifest like the sitemap, so a new page is in it without another step. Each service carries its summary, package guides carry their package's name, and decision records sit under `Optional`. The path answered 404 before.

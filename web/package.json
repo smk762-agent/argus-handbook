@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build && node scripts/csp.mjs",
+    "build": "next build && node scripts/jsonld.mjs && node scripts/csp.mjs",
     "build:bombadil": "next build",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",

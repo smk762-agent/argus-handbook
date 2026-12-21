@@ -15,6 +15,30 @@ what each part needs and is marked **untested**. If you try one,
 | [Windows](#windows) | broker and agent | untested |
 | [macOS, Raspberry Pi](#macos-and-raspberry-pi-broker-only) | broker only | untested on the hardware |
 
+## The install script
+
+On Linux, one command installs iris and says what is missing if it cannot:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/smk762/argus-iris/main/deploy/standalone/install.sh | sh
+```
+
+It checks Docker, and that containers can see your GPU; starts the broker, dashboard and agent in `~/iris`; and lists
+only the Ollama and ComfyUI it finds running. It asks one question: whether other machines may reach the broker (`--lan`
+or `--local` answers it beforehand). With no NVIDIA GPU it installs the broker alone. It installs no drivers, and
+running it again updates iris and keeps your `iris.yaml`, `policy.yaml` and `.env` (a changed `compose.yaml` is saved as
+`compose.yaml.bak`). That updates this machine only: on another GPU machine, `docker rm -f iris-agent` and run its
+command again. [Read it](../deploy/standalone/install.sh) first if you like.
+
+If you said yes, it ends with:
+
+- a command to run on each other GPU machine, which installs its agent and joins it to this broker (it holds the agent
+  token, so treat it like a password);
+- the two steps for [Home Assistant](home-assistant.md): add the integration, which finds the broker by itself, and
+  add the dashboard as a **Webpage**.
+
+The sections below do the same by hand.
+
 ## One machine with a GPU
 
 Once your platform's [prerequisites](#prerequisites-by-platform) are in place:
@@ -74,13 +98,14 @@ what each field does.
 ## Change the setup
 
 **Your services.** Each line under `services` in `iris.yaml` is one service: an `id`, the `node` it runs on, an
-`adapter` (`comfyui`, `ollama`, or `external` for anything else with a health check), its `base_url`, and the Docker
+`adapter` (`comfyui`, `ollama`, another one from [compatibility.md](compatibility.md), or `external` for anything else
+with a health check), its `base_url`, and the Docker
 `container` name if it has one.
 
 ```yaml
 services:
   - { id: ollama, node: gpu0, adapter: ollama, base_url: "http://127.0.0.1:11434" }
-  - { id: llm, node: gpu0, adapter: external, base_url: "http://127.0.0.1:8000", health_path: /health, container: vllm }
+  - { id: llm, node: gpu0, adapter: external, base_url: "http://127.0.0.1:1234", health_path: /v1/models, container: lmstudio }
 ```
 
 **Unload idle models.** `policy.yaml` already has idle-kill rules that only report. Add `enforce: true` to the one you
@@ -102,6 +127,17 @@ docker compose restart broker
 
 `admission: observe` in `iris.yaml` is a separate switch. Set it to `enforce` once the dashboard's "would it fit"
 answers look right, and leases that do not fit will wait.
+
+## Upgrade
+
+In the same directory, fetch `compose.yaml` again, since a release can change more than the image, then pull and
+restart. Your `iris.yaml`, `policy.yaml`, `.env` and tokens stay as they are. Read the release's notes in the
+[CHANGELOG](../CHANGELOG.md) first. If you edited `compose.yaml`, make your changes again in the new one.
+
+```bash
+curl -fsSLO https://raw.githubusercontent.com/smk762/argus-iris/main/deploy/standalone/compose.yaml
+docker compose pull && docker compose up -d
+```
 
 ## Settings
 
@@ -205,8 +241,14 @@ a bare `docker compose up -d`: it would also start the agent, which needs a GPU.
    docker compose up -d broker
    ```
 
-   Anyone on your network can then read the dashboard. Changing anything still needs a token, sent over plain HTTP:
-   do this only on a network you trust, or put a TLS proxy in front.
+   Anyone on your network can then read the dashboard. These broker reads need no token: `GET /health`, `GET /nodes`,
+   `GET /residents`, `GET /services`, `GET /leases`, `GET /queue`, `GET /events`, `GET /directory`, `GET /directory/sd`,
+   `GET /metrics` and the dashboard's files. `GET /directory` lists labelled containers and peer addresses, and
+   `GET /directory/sd` does too. Configuration (`GET /config`, `GET /policy`, `GET /registry`, `GET /tenants`) needs the
+   caller token, or the operator token. Container listings need a token too: Docker's `GET /containers/json` is the
+   agent's socket, not this port, and that inventory leaves `GET /snapshot` only with the broker→agent token. This
+   bind does not publish the local agent. Changing anything still needs a token, sent over plain HTTP: do this only
+   on a network you trust, or put a TLS proxy in front.
 
 4. Open the dashboard's **Connect** tab, press **Add a GPU host**, and run the command it gives you on the GPU
    machine. It asks for the operator token: `docker compose exec broker argus-iris token --operator`.

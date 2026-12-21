@@ -42,7 +42,8 @@ is for a grant that fit nowhere and had nothing to evict.
   asked. A lease already asked stays the choice, since cortex's client does not forget the request.
 - The grace (`yield_grace_s`, 120 s) starts at the first heartbeat reply carrying the request, so a client is never
   ended before it could have known. The lease is not extended past it, ends `refused` ("preempted"), and a `resume` of
-  it stays refused.
+  it stays refused. It is ended only while ending the asked leases would still make room: where it would not (the
+  card filled from elsewhere), or a yield on that node is still settling, it stays asked and lives on its heartbeats.
 - The request is withdrawn when the waiting lease is released, dropped, granted or moved to another node, or when an
   eviction alone will make room for it. Where another waiting lease takes over the ask at once, the grace runs on.
 - After an asked lease ends, no further lease on that node is asked for `admission_min_idle_s + evict_confirm_s`, so

@@ -4,8 +4,9 @@ import createMDX from "@next/mdx";
 import type { NextConfig } from "next";
 
 // A static export and nothing else: `npm run build` writes out/ (then
-// scripts/csp.mjs hashes each page's inline scripts into a <meta> CSP and
-// writes out/_headers), and Cloudflare Pages serves it at docs.dragonhound.dev.
+// scripts/jsonld.mjs adds JSON-LD, and scripts/csp.mjs hashes each page's
+// inline scripts into a <meta> CSP and writes out/_headers), and Cloudflare
+// Pages serves it at docs.dragonhound.dev.
 // No server, no runtime config, no image optimizer.
 const nextConfig: NextConfig = {
   output: "export",
