@@ -3,8 +3,8 @@
 What must never happen in this repo, and the check that catches it. Each row names its check, so a failing check
 names its row: fix the change, not the check. Add a row with every new check; a rule no check covers stays in
 CLAUDE.md until one does. Tests are vitest files under `web/src/`; CI is `.github/workflows/ci.yml`. The Bombadil rows are properties in
-`web/bombadil/spec.ts`, checked by the `bombadil` job in every state a three-minute random walk reaches; while that job
-is `continue-on-error`, a violation is in its summary, not a red check.
+`web/bombadil/spec.ts`, checked by the `bombadil` job in every state a random walk reaches (one minute on a PR, 45 minutes a night);
+while the PR job is `continue-on-error`, a violation is in its summary, not a red check. The nightly run goes red.
 
 | Never | Enforced by |
 |---|---|

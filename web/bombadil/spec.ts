@@ -268,7 +268,7 @@ export const packageLinksLand = always(
 // Bombadil's default actions, an occasional resize between a small phone and a desktop
 // (the sidebar is a disclosure below 768 px and the "On this page" rail shows from 1280),
 // and an occasional visit to the page with the before/after slider, which a random walk
-// from the home page rarely reaches in three minutes. The visit clicks that page's sidebar
+// from the home page rarely reaches. The visit clicks that page's sidebar
 // link, so it is a client-side navigation like any other click.
 const resize = actions(() => [{ SetViewport: { width: [360, 1440], height: [640, 900] } }]);
 
