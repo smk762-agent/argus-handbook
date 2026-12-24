@@ -40,19 +40,33 @@ jobs:
 
       # Fails if the imported package docs (src/content/packages, public/package-docs)
       # no longer match schema/docs.json, or fail the opsec gate. Offline.
-      - run: npm run docs:check
+      # The private denylist is required: an empty one fails the run. The exceptions are a fork's or
+      # Dependabot's pull request, where GitHub withholds Actions secrets: it warns and checks the built-in
+      # patterns, and the push to dev after a merge runs this again with the secret.
+      - run: |
+          if [ -z "$DOCS_OPSEC_DENYLIST" ]; then
+            if [ "$DOCS_OPSEC_NO_SECRETS" != "true" ]; then
+              echo "::error::DOCS_OPSEC_DENYLIST is empty: the opsec gate would skip the private denylist. Set the repo secret."
+              exit 1
+            fi
+            echo "::warning::A fork's or Dependabot's pull request gets no secrets: the docs are checked against the built-in patterns only. The push to dev re-checks them."
+          fi
+          npm run docs:check
         env:
           DOCS_OPSEC_DENYLIST: ${{ secrets.DOCS_OPSEC_DENYLIST }}
+          DOCS_OPSEC_NO_SECRETS: ${{ github.event.pull_request.head.repo.fork || github.event.pull_request.user.login == 'dependabot[bot]' }}
 
       - run: npm run lint
 
       - run: npm run typecheck
 
       # Includes the docs opsec gate over every page (src/lib/docsOpsec.test.ts).
-      # The private denylist is a secret, never committed; it is empty on fork PRs.
+      # The private denylist is a secret, never committed. Without it the gate fails, except on a fork's or
+      # Dependabot's pull request, as above (gateDenylist in src/lib/docsOpsec.ts).
       - run: npm test
         env:
           DOCS_OPSEC_DENYLIST: ${{ secrets.DOCS_OPSEC_DENYLIST }}
+          DOCS_OPSEC_NO_SECRETS: ${{ github.event.pull_request.head.repo.fork || github.event.pull_request.user.login == 'dependabot[bot]' }}
 
   # The static export must not scroll sideways on a phone: every route at
   # 390 px, light and dark, with no console errors or CSP violations, and the

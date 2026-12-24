@@ -87,6 +87,16 @@ describe("gateDenylist", () => {
     expect(() => gateDenylist({ GITHUB_ACTIONS: "true", DOCS_OPSEC_DENYLIST: " ,\n" })).toThrow(/DOCS_OPSEC_DENYLIST/);
   });
 
+  it("runs on the built-in patterns alone only when ci.yml says the pull request gets no secrets", () => {
+    const denylist = gateDenylist({ GITHUB_ACTIONS: "true", DOCS_OPSEC_DENYLIST: "", DOCS_OPSEC_NO_SECRETS: "true" });
+    expect(denylist).toEqual([]);
+    expect(opsecFindings("ssh 192.168.1.20", denylist).map((f) => f.rule)).toEqual(["private-ip"]);
+    // What the expression in ci.yml gives on a push or this repo's own pull request.
+    for (const flag of ["false", ""]) {
+      expect(() => gateDenylist({ GITHUB_ACTIONS: "true", DOCS_OPSEC_NO_SECRETS: flag }), flag).toThrow(/DOCS_OPSEC_DENYLIST/);
+    }
+  });
+
   it("returns the parsed list there, and allows an empty one elsewhere", () => {
     expect(gateDenylist({ GITHUB_ACTIONS: "true", DOCS_OPSEC_DENYLIST: "a, b" })).toEqual(["a", "b"]);
     expect(gateDenylist({})).toEqual([]);
@@ -97,7 +107,8 @@ describe("gateDenylist", () => {
 // The gate itself: every published docs source must pass, the package docs
 // imported under src/content/packages included. CI supplies the
 // private denylist as the DOCS_OPSEC_DENYLIST secret, and the gate fails in
-// GitHub Actions without it (gateDenylist), rather than passing on an empty list.
+// GitHub Actions without it (gateDenylist), rather than passing on an empty list. Only a fork's or
+// Dependabot's pull request, which gets no secrets, runs on the built-in patterns alone.
 // web/public is served verbatim (icons, the manifest, _redirects, the imported package images), so it is gated too.
 const ROOT = join(__dirname, "..");
 const PUBLISHED = [join(ROOT, "app"), join(ROOT, "content"), join(ROOT, "..", "public")];
@@ -151,7 +162,7 @@ describe("published docs opsec gate", () => {
   const denylist = () => (cached ??= gateDenylist());
   it("has the private denylist when running in GitHub Actions", () => {
     const list = denylist();
-    if (process.env.GITHUB_ACTIONS === "true") expect(list.length).toBeGreaterThan(0);
+    if (process.env.GITHUB_ACTIONS === "true" && process.env.DOCS_OPSEC_NO_SECRETS !== "true") expect(list.length).toBeGreaterThan(0);
   });
   for (const file of PUBLISHED.flatMap(files)) {
     it(relative(ROOT, file), () => {

@@ -19,7 +19,7 @@ while the PR job is `continue-on-error`, a violation is in its summary, not a re
 | `docs:pull` writing anything when the opsec gate refuses one fetched file | `scripts/package-docs.mjs` (gates every file before writing; "nothing was written") |
 | `docs:pull` leaving the imported docs half-written or out of step with `web/schema/docs.json` when a write fails | `packageDocsWrite.test.ts` "leaves the docs and the record as they were when a file can't be written", "puts every swapped directory back when the record can't be written" |
 | An opsec denylist hit that echoes the term | `docsOpsec.test.ts` "reports a denylist hit without echoing the term" |
-| The opsec gate running in GitHub Actions without the private denylist | `docsOpsec.test.ts` "refuses to run without the denylist in GitHub Actions", "has the private denylist when running in GitHub Actions" |
+| The opsec gate running in GitHub Actions without the private denylist, except on a fork's or Dependabot's pull request, which gets no secrets | `docsOpsec.test.ts` "refuses to run without the denylist in GitHub Actions", "runs on the built-in patterns alone only when ci.yml says the pull request gets no secrets", "has the private denylist when running in GitHub Actions"; `ciDenylist.test.ts` |
 | A local edit to `web/vendor/dh/` | `ci.yml` job `dh-shared` (`vendor/dh/sync-shared.mjs --check`) |
 | `web/public/dh-theme.js` differing from `web/vendor/dh/dh-theme.js` | `dhShared.test.ts` "serves the vendored theme script unchanged" |
 | An imported page rendered with a `style` attribute, raw HTML, a script or a remote image | `packageDocs.test.ts` "render without a style attribute, raw HTML, a script or a remote image, so the CSP needs nothing new" |
