@@ -22,7 +22,7 @@
 // Locally, PLAYWRIGHT_MODULE=/path/to/node_modules/playwright and
 // CHROME=/path/to/chrome point it at an existing install.
 //
-// Usage: node scripts/check-overflow.mjs [outDir] [--width=390]
+// Usage: node scripts/check-overflow.mjs [outDir] [--width=390] [--jobs=8]
 
 import { createServer } from "node:http";
 import { createRequire } from "node:module";
@@ -34,6 +34,8 @@ import { servedPath } from "./served-path.mjs";
 const args = process.argv.slice(2);
 const outDir = path.resolve(args.find((a) => !a.startsWith("--")) ?? "out");
 const width = Number(args.find((a) => a.startsWith("--width="))?.split("=")[1] ?? 390);
+const jobs = Number(args.find((a) => a.startsWith("--jobs="))?.split("=")[1] ?? 8);
+if (!Number.isInteger(jobs) || jobs < 1) throw new Error("--jobs takes a whole number, 1 or more");
 
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
@@ -161,30 +163,40 @@ const pages = (await routes(outDir)).filter((r) => r !== "/404/");
 const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
 const failures = [];
 try {
+  // Most of a visit is waiting for the network to go idle, so several run at once. Each worker keeps its own
+  // context: the theme check writes the dh-theme cookie, which pages of one context share.
   for (const scheme of ["light", "dark"]) {
-    const context = await browser.newContext({ viewport: { width, height: 844 }, colorScheme: scheme });
-    for (const route of pages) {
-      const page = await context.newPage();
-      const problems = [];
-      page.on("console", (m) => m.type() === "error" && problems.push(`console: ${m.text()}`));
-      page.on("pageerror", (e) => problems.push(`pageerror: ${e.message}`));
-      await page.addInitScript(() => {
-        document.addEventListener("securitypolicyviolation", (e) =>
-          console.error(`CSP violation: ${e.violatedDirective} ${e.blockedURI}`),
-        );
-      });
-      await page.goto(`${base}${route}`, { waitUntil: "networkidle" });
-      const { sw, iw } = await page.evaluate(() => ({
-        sw: document.documentElement.scrollWidth,
-        iw: window.innerWidth,
-      }));
-      if (sw > iw) problems.push(`scrolls sideways: scrollWidth ${sw} > innerWidth ${iw}`);
-      problems.push(...(await checkTheme(page, scheme)));
-      console.log(`${problems.length ? "FAIL" : "ok  "} ${scheme.padEnd(5)} ${route} (${sw}/${iw})`);
-      for (const p of problems) failures.push(`${scheme} ${route}: ${p}`);
-      await page.close();
-    }
-    await context.close();
+    const found = pages.map(() => []); // by route, so the report reads in route order however the visits finish
+    let next = 0;
+    const visit = async () => {
+      const context = await browser.newContext({ viewport: { width, height: 844 }, colorScheme: scheme });
+      while (next < pages.length) {
+        const at = next++;
+        const route = pages[at];
+        const page = await context.newPage();
+        const problems = [];
+        page.on("console", (m) => m.type() === "error" && problems.push(`console: ${m.text()}`));
+        page.on("pageerror", (e) => problems.push(`pageerror: ${e.message}`));
+        await page.addInitScript(() => {
+          document.addEventListener("securitypolicyviolation", (e) =>
+            console.error(`CSP violation: ${e.violatedDirective} ${e.blockedURI}`),
+          );
+        });
+        await page.goto(`${base}${route}`, { waitUntil: "networkidle" });
+        const { sw, iw } = await page.evaluate(() => ({
+          sw: document.documentElement.scrollWidth,
+          iw: window.innerWidth,
+        }));
+        if (sw > iw) problems.push(`scrolls sideways: scrollWidth ${sw} > innerWidth ${iw}`);
+        problems.push(...(await checkTheme(page, scheme)));
+        console.log(`${problems.length ? "FAIL" : "ok  "} ${scheme.padEnd(5)} ${route} (${sw}/${iw})`);
+        found[at] = problems.map((p) => `${scheme} ${route}: ${p}`);
+        await page.close();
+      }
+      await context.close();
+    };
+    await Promise.all(Array.from({ length: Math.min(jobs, pages.length) }, visit));
+    failures.push(...found.flat());
   }
   // Client-side navigation keeps the toggle in step (light system, so "dark" is an override).
   {
