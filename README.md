@@ -48,7 +48,7 @@ The sidebar and the services index pick the new page up from the registry.
 
 ## Deploy
 
-Every commit to `dev` that passes CI is deployed to the Cloudflare Pages project `argus-handbook` (`.github/workflows/deploy.yml`), which serves docs.dragonhound.dev. The workflow needs the repo secrets `CLOUDFLARE_API_TOKEN` (Account > Cloudflare Pages > Edit) and `CLOUDFLARE_ACCOUNT_ID`; CI and the drift job also use `DOCS_OPSEC_DENYLIST`.
+Every commit to `dev` that passes CI is deployed to the Cloudflare Pages project `argus-handbook` (`.github/workflows/deploy.yml`), which serves docs.dragonhound.dev. The workflow needs the secrets `CLOUDFLARE_API_TOKEN` (Account > Cloudflare Pages > Edit) and `CLOUDFLARE_ACCOUNT_ID` in the `cloudflare-pages` environment; CI and the drift job also use `DOCS_OPSEC_DENYLIST`.
 
 ## License
 
