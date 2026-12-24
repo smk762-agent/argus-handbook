@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- CI passes on a fork's or Dependabot's pull request, which GitHub gives no secrets: it warns and checks the docs against the built-in opsec patterns only. An empty `DOCS_OPSEC_DENYLIST` still fails every other run, the push to `dev` included.
 - robots.txt now carries `Content-Signal: search=yes, ai-input=yes, ai-train=yes`, matching dragonhound.dev: search, answer engines and AI training may use the docs.
 - The argus-iris docs are re-imported at its `dev` head (`0.6.1.dev4+g3b7eb56`). The package page had still been showing the previous import.
 - Dependabot waits until a GitHub Actions release is 7 days old before proposing it (`cooldown`), so a bad or hijacked release has time to be caught.
