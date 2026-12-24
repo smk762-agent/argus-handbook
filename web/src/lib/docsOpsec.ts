@@ -41,13 +41,16 @@ export function imageOpsecFindings(path: string, data: Buffer, denylist: string[
 /**
  * The denylist the gate runs with. In GitHub Actions (`GITHUB_ACTIONS=true`),
  * where the secret lives, a missing or empty `DOCS_OPSEC_DENYLIST` is an error,
- * not an empty list: a fork or Dependabot run gets no secrets, and a renamed
- * secret reads as unset, and either would let the gate pass without the private
- * terms. Elsewhere (a local run, another runner that never had the secret) it may be empty.
+ * not an empty list: a renamed or deleted secret reads as unset, and would let
+ * the gate pass without the private terms. The one exception is a fork's or
+ * Dependabot's pull request, which GitHub gives no secrets: ci.yml sets
+ * `DOCS_OPSEC_NO_SECRETS=true` there, the built-in patterns still run, and the
+ * push to dev after a merge checks again with the secret. Elsewhere (a local run,
+ * another runner that never had the secret) it may be empty.
  */
 export function gateDenylist(env: Record<string, string | undefined> = process.env): string[] {
   const denylist = parseDenylist(env.DOCS_OPSEC_DENYLIST);
-  if (denylist.length === 0 && env.GITHUB_ACTIONS === "true") {
+  if (denylist.length === 0 && env.GITHUB_ACTIONS === "true" && env.DOCS_OPSEC_NO_SECRETS !== "true") {
     throw new Error("DOCS_OPSEC_DENYLIST is unset or empty in GitHub Actions: the opsec gate would skip the private denylist");
   }
   return denylist;
